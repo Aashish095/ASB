@@ -1,0 +1,87 @@
+{"contentType": "application/vnd.gorules.decision", "nodes": [
+    {
+      "id": "bf448740-c00d-496d-8857-3c1f95cd1d54",
+      "type": "inputNode",
+      "position": {
+        "x": 75,
+        "y": 150
+      },
+      "name": "request"
+    },
+    {
+      "id": "0075f8be-3023-4893-b19b-3fbf47be5147",
+      "type": "outputNode",
+      "position": {
+        "x": 1320,
+        "y": 135
+      },
+      "name": "response"
+    },
+    {
+      "id": "4dd568ba-7a6c-48e4-bfd3-baf875550554",
+      "type": "decisionTableNode",
+      "position": {
+        "x": 675,
+        "y": 105},
+      "name": "decisionTable1",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "8061a113-0f31-4e35-8cec-3868654a8d62",
+            "type": "expression",
+            "field": "state",
+            "name": "State"
+          },
+          {
+            "id": "4c1dbd43-98ee-4782-a338-0970d36d8c3b",
+            "type": "expression",
+            "field": "childrenEverHad",
+            "name": "Children Ever Had"
+          },
+          {
+            "id": "558e667a-d168-45e0-8c4f-9a4d85e8c969",
+            "type": "expression",
+            "field": "familyIncome",
+            "name": "Family Income"
+          },
+          {
+            "id": "49d47e4b-79ca-4064-855a-ea42f08f505c",
+            "type": "expression",
+            "field": "documentsRequired",
+            "name": "Documents Required"
+          },
+          {
+            "id": "ee97c566-36de-4b92-9741-7878856759d4",
+            "type": "expression",
+            "field": "missingFields",
+            "name": "Missing Fields"
+          }
+        ],
+        "functionNode": [
+          {
+            "id": "ab38b987-25f6-4e73-a38a-92f4431a280f",
+            "type": "functionNode",
+            "position": {
+              "x": 395,
+              "y": 215},
+            "name": "initial",
+            "content": "/**\n * @param input\n * @param {{\n *  dayjs: import('dayjs')\n *  Big: import('big.js').BigConstructor\n * }} helpers\n */\nconst handler = (input, { dayjs, Big }) => {\n  let count = 0;\n  const missing = []\n  input['denominator'] = 5;\n  if(input.state != null && input.state !=){\n    count++;\n  }\n  if(input.childrenEverHad != null && input.childrenEverHad !=){\n    count++;\n  }\n  if(input.femaleChildrenAge != null && input.femaleChildrenAge !=){\n    count++;\n  }\n  if(input.childSequence != null && input.childSequence !=){\n    count++;\n  }\n  if(input.familyIncome != null && input.familyIncome !=){\n    count++;\n  }\n  input['numerator'] = count;\n  input['missing'] = missing\n  return input;\n};"
+        }
+      ]
+    }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  

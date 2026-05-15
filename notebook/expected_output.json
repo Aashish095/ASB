@@ -1,0 +1,90 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "input-node",
+      "type": "inputNode",
+      "position": { "x": 75, "y": 150 },
+      "name": "request"
+    },
+    {
+      "id": "initial-node",
+      "type": "functionNode",
+      "position": { "x": 375, "y": 215 },
+      "name": "initial",
+      "content": "const handler = (input) => {  let count = 0;  const missing = [];  input.denominator = 5;  if(input.age){ count++; } else { missing.push('age'); }  if(input.maritalStatus){ count++; } else { missing.push('maritalStatus'); }  if(input.familyIncome){ count++; } else { input.familyIncome = -999; missing.push('familyIncome'); }  if(input.childNumber){ count++; } else { missing.push('childNumber'); }  if(input.childGender){ count++; } else { missing.push('childGender'); }  input.numerator = count;  input.missing = missing;  return input;};"
+    },
+    {
+      "id": "decision-node",
+      "type": "decisionTableNode",
+      "position": { "x": 675, "y": 105 },
+      "name": "decisionTable",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "age", "type": "expression", "field": "age", "name": "Age" },
+          { "id": "maritalStatus", "type": "expression", "field": "maritalStatus", "name": "Marital Status" },
+          { "id": "familyIncome", "type": "expression", "field": "familyIncome", "name": "Family Income" },
+          { "id": "childNumber", "type": "expression", "field": "childNumber", "name": "Child Number" },
+          { "id": "childGender", "type": "expression", "field": "childGender", "name": "Child Gender" }
+        ],
+        "outputs": [
+          { "id": "output", "field": "output", "name": "Scheme", "type": "expression" },
+          { "id": "flag", "field": "flag", "name": "Eligibility", "type": "expression" },
+          { "id": "benefit", "field": "benefit", "name": "Benefit", "type": "expression" },
+          { "id": "description", "field": "description", "name": "Description", "type": "expression" }
+        ],
+        "rules": [
+          {
+            "_id": "rule1",
+            "age": ">=18 && <=55",
+            "maritalStatus": "Married",
+            "familyIncome": "<=800000",
+            "childNumber": "1",
+            "childGender": "",
+            "output": "PM Matru Vandana Yojana",
+            "flag": "true",
+            "benefit": "₹5000 in 3 installments",
+            "description": "Eligible for first child"
+          },
+          {
+            "_id": "rule2",
+            "age": ">=18 && <=55",
+            "maritalStatus": "Married",
+            "familyIncome": "<=800000",
+            "childNumber": "2",
+            "childGender": "Female",
+            "output": "PM Matru Vandana Yojana",
+            "flag": "true",
+            "benefit": "₹5000 in 3 installments",
+            "description": "Second child eligible only if girl"
+          },
+          {
+            "_id": "fallback",
+            "age": "",
+            "maritalStatus": "",
+            "familyIncome": "",
+            "childNumber": "",
+            "childGender": "",
+            "output": "Not Eligible",
+            "flag": "false",
+            "benefit": "",
+            "description": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "output-node",
+      "type": "functionNode",
+      "position": { "x": 975, "y": 275 },
+      "name": "output",
+      "content": "const handler = (input) => {  let scheme = input.$nodes[decisionTable];  if (scheme && scheme.flag === true) {    return {      scheme: scheme.output,      benefit: scheme.benefit,      description: scheme.description,      missingFields: input.missing    };  }  return { scheme: Not Eligible };};"
+    }
+  ],
+  "edges": [
+    { "sourceId": "input-node", "targetId": "initial-node" },
+    { "sourceId": "initial-node", "targetId": "decision-node" },
+    { "sourceId": "decision-node", "targetId": "output-node" }
+  ]
+}

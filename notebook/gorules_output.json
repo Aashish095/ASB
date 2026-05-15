@@ -1,0 +1,116 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "artifact_id": "Kanya-Sumangala-Yojana.json",
+  "artifact_version_id": "1.0",
+  "title": "Kanya-Sumangala-Yojana.json",
+  "content": [
+    {
+      "node_id": "node_1",
+      "decision_table_node": "Eligibility for 5,00,000 loan for workers under 45",
+      "input_fields": {
+        "state": "true",
+        "age": "18 <=",
+        "income": "10,000,000 <=",
+        "domicile": "Uttarakhand <=",
+        "registrationStatus": "Registered",
+        "milestone": "Education",
+        "gender": "Female"
+      },
+      "decision_table_rules": [
+        {
+          "rule_id": "rule_1",
+          "description": "Eligibility for 5,00,000 loan for workers under 45.",
+          "condition": "Age <= 45 AND Income <= 10,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Self-attested Aadhaar Card",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Housing"
+        },
+        {
+          "rule_id": "rule_2",
+          "description": "Eligibility for 5,00,000 loan for workers under 40.",
+          "condition": "Age <= 40 AND Income <= 12,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Income Certificate showing annual income  12,000,000",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Housing"
+        },
+        {
+          "rule_id": "rule_3",
+          "description": "Eligibility for 5,00,000 loan for workers under 35.",
+          "condition": "Age <= 35 AND Income <= 15,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Income Certificate showing annual income  15,000,000",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Housing"
+        }
+      ]
+    },
+    {
+      "node_id": "node_2",
+      "decision_table_node": "Eligibility for 7,00,000 loan for women under 30.",
+      "input_fields": {
+        "state": "true",
+        "age": "30 <=",
+        "income": "18,000,000 <=",
+        "domicile": "Maharashtra <=",
+        "registrationStatus": "Registered",
+        "milestone": "Education",
+        "gender": "Female"
+      },
+      "decision_table_rules": [
+        {
+          "rule_id": "rule_4",
+          "description": "Eligibility for 7,00,000 loan for women under 30.",
+          "condition": "Age <= 30 AND Income <= 20,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Income Certificate showing annual income  20,000,000",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Education"
+        },
+        {
+          "rule_id": "rule_5",
+          "description": "Eligibility for 7,00,000 loan for women under 25.",
+          "condition": "Age <= 25 AND Income <= 15,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Income Certificate showing annual income  15,000,000",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Education"
+        }
+      ]
+    },
+    {
+      "node_id": "node_3",
+      "decision_table_node": "Eligibility for 6,00,000 loan for men under 35.",
+      "input_fields": {
+        "state": "true",
+        "age": "35 <=",
+        "income": "12,000,000 <=",
+        "domicile": "Delhi <=",
+        "registrationStatus": "Registered",
+        "milestone": "Marriage",
+        "gender": "Male"
+      },
+      "decision_table_rules": [
+        {
+          "rule_id": "rule_6",
+          "description": "Eligibility for 6,00,000 loan for men under 35.",
+          "condition": "Age <= 35 AND Income <= 13,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Income Certificate showing annual income  13,000,000",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Housing"
+        },
+        {
+          "rule_id": "rule_7",
+          "description": "Eligibility for 6,00,000 loan for men under 30.",
+          "condition": "Age <= 30 AND Income <= 12,000,000",
+          "output": "Loan approved",
+          "documentsRequired": "Income Certificate showing annual income  12,000,000",
+          "applicationProcess": "Online Application",
+          "mtmPortfolio": "Housing"
+        }
+      ]
+    }
+  ]
+}
