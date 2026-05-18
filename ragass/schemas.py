@@ -51,7 +51,11 @@ class QueryResultItem(BaseModel):
     score: float
     metadata: dict[str, Any]
 
-
 class QueryResponse(BaseModel):
     query: str
     results: list[QueryResultItem]
+
+class QueryToBuilderResponse(BaseModel):
+    success: bool
+    scheme_builder_json: dict[str, Any] | None = None
+    error: str | None = None

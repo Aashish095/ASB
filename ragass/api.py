@@ -10,9 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from .ingest import Ingestor
 from .logger import logger
 from .retrieval import Retriever
-from .schemas import IngestResponse, QueryRequest, QueryResponse
+from .schemas import IngestResponse, QueryRequest, QueryResponse, QueryToBuilderResponse
 from .vector_store import VectorStore
 from .embed import Embedder
+from .qwen_service import QwenInferenceService
 
 app = FastAPI(
     title="RAGAss Production RAG Pipeline",
@@ -29,13 +30,18 @@ app.add_middleware(
 
 ingestor = Ingestor()
 vector_store = VectorStore()
-retriever = Retriever(vector_store=vector_store, embedder=ingestor.embedder)
+qwen_service = QwenInferenceService()
+retriever = Retriever(vector_store=vector_store, embedder=ingestor.embedder, qwen_service=qwen_service)
 
 
 @app.on_event("startup")
 async def startup_event() -> None:
     logger.info("Starting RAGAss API")
     vector_store.ensure_collection(vector_size=ingestor.embedder.model.get_sentence_embedding_dimension())
+    try:
+        qwen_service.load()
+    except Exception:
+        logger.exception("Failed to load Qwen model at startup")
 
 
 @app.get("/health")
@@ -59,6 +65,10 @@ async def ingest_pdf(file: UploadFile = File(...), document_id: str = Form(defau
 @app.post("/query", response_model=QueryResponse)
 async def query(request: QueryRequest) -> QueryResponse:
     return retriever.query(request)
+
+@app.post("/query_scheme_builder", response_model=QueryToBuilderResponse)
+async def query(request: QueryRequest) -> QueryToBuilderResponse:
+    return retriever.queryToBuilderJson(request)
 
 
 @app.get("/document/{document_id}")
