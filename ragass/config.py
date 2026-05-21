@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     log_level: str = Field("INFO", env="LOG_LEVEL")
     max_translate_length: int = Field(1024, env="MAX_TRANSLATE_LENGTH")
     page_image_dpi: int = Field(200, env="PAGE_IMAGE_DPI")
-    qwen_model_path: str = Field("qwen2.5-3b-scheme-extract", env="QWEN_MODEL_PATH")
-    qwen_summary_model_path: str = Field("qwen2.5-3b-scheme-extract", env="QWEN_SUMMARY_MODEL_PATH")
+    qwen_model_path: str = Field("../qwen2.5-3b-scheme-extract", env="QWEN_MODEL_PATH")
+    qwen_summary_model_path: str = Field("../qwen2.5-3b-scheme-extract", env="QWEN_SUMMARY_MODEL_PATH")
     qwen_max_new_tokens: int = Field(768, env="QWEN_MAX_NEW_TOKENS")
 
     class Config:
