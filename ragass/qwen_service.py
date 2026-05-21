@@ -32,56 +32,42 @@ class QwenInferenceService:
         self.device = self._detect_device()
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
         self.model = None
-        self.processor = None
+        self.tokenizer = None
         self.load_error: str | None = None
 
     def load(self) -> None:
-        if self.model is not None and self.processor is not None:
+        if self.model is not None and self.tokenizer is not None:
             return
 
         logger.info("Loading local Qwen model from %s on %s", self.model_path, self.device)
-        load_error: Exception | None = None
 
         try:
-            from transformers import Qwen3VLForConditionalGeneration, Qwen3VLProcessor
+            from transformers import AutoModelForCausalLM, AutoTokenizer
 
-            self.processor = Qwen3VLProcessor.from_pretrained(self.model_path, local_files_only=True)
-            self.model = Qwen3VLForConditionalGeneration.from_pretrained(
+            self.tokenizer = AutoTokenizer.from_pretrained(
+                self.model_path,
+                local_files_only=True,
+            )
+            self.model = AutoModelForCausalLM.from_pretrained(
                 self.model_path,
                 local_files_only=True,
                 torch_dtype=self.dtype,
             )
         except Exception as exc:
-            load_error = exc
-            logger.warning("Explicit Qwen3-VL load failed, falling back to auto classes: %s", exc)
-
-        if self.model is None or self.processor is None:
-            try:
-                from transformers import AutoModelForVision2Seq, AutoProcessor
-
-                self.processor = AutoProcessor.from_pretrained(self.model_path, local_files_only=True)
-                self.model = AutoModelForVision2Seq.from_pretrained(
-                    self.model_path,
-                    local_files_only=True,
-                    torch_dtype=self.dtype,
-                )
-            except Exception as exc:
-                self.load_error = (
-                    f"Failed to load local Qwen model from '{self.model_path}'. Last error: {exc}"
-                )
-                raise RuntimeError(
-                    f"Failed to load local Qwen model from '{self.model_path}'. Last error: {exc}"
-                ) from load_error or exc
+            self.load_error = (
+                f"Failed to load local Qwen text model from '{self.model_path}'. Last error: {exc}"
+            )
+            raise RuntimeError(self.load_error) from exc
 
         self.model.to(self.device)
         self.model.eval()
         self.load_error = None
-        logger.info("Local Qwen model loaded successfully")
+        logger.info("Local Qwen text model loaded successfully")
 
     def infer_extracted_json(self, query: str, extracted_text: str) -> dict[str, Any]:
         if not extracted_text.strip():
             raise ValueError("Empty extracted text")
-        if self.model is None or self.processor is None:
+        if self.model is None or self.tokenizer is None:
             detail = self.load_error or "Qwen model is not loaded"
             raise RuntimeError(detail)
 
@@ -102,8 +88,8 @@ class QwenInferenceService:
             {"role": "user", "content": user_prompt},
         ]
 
-        text = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        inputs = self.processor(text=[text], return_tensors="pt")
+        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        inputs = self.tokenizer(text, return_tensors="pt")
         inputs = {key: value.to(self.device) for key, value in inputs.items()}
 
         with torch.inference_mode():
@@ -111,7 +97,7 @@ class QwenInferenceService:
 
         prompt_length = inputs["input_ids"].shape[1]
         generated_ids = generated[:, prompt_length:]
-        output = self.processor.batch_decode(generated_ids, skip_special_tokens=True)[0]
+        output = self.tokenizer.batch_decode(generated_ids, skip_special_tokens=True)[0]
         return output.strip()
 
     def _parse_json_output(self, output: str) -> dict[str, Any]:
