@@ -13,6 +13,7 @@ from .retrieval import Retriever
 from .schemas import IngestResponse, QueryRequest, QueryResponse, QueryToBuilderResponse
 from .vector_store import VectorStore
 from .embed import Embedder
+from .qwen_eligibility_refinement import QwenEligibilityRefinementService
 from .qwen_service import QwenInferenceService
 
 app = FastAPI(
@@ -31,7 +32,13 @@ app.add_middleware(
 ingestor = Ingestor()
 vector_store = VectorStore()
 qwen_service = QwenInferenceService()
-retriever = Retriever(vector_store=vector_store, embedder=ingestor.embedder, qwen_service=qwen_service)
+eligibility_refiner = QwenEligibilityRefinementService(shared_service=qwen_service)
+retriever = Retriever(
+    vector_store=vector_store,
+    embedder=ingestor.embedder,
+    qwen_service=qwen_service,
+    eligibility_refiner=eligibility_refiner,
+)
 
 
 @app.on_event("startup")

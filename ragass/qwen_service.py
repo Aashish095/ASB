@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
 
 import torch
 
@@ -51,7 +50,7 @@ class QwenInferenceService:
             self.model = AutoModelForCausalLM.from_pretrained(
                 self.model_path,
                 local_files_only=True,
-                torch_dtype=self.dtype,
+                dtype=self.dtype,
             )
         except Exception as exc:
             self.load_error = (

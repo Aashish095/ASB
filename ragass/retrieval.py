@@ -2,18 +2,26 @@ from __future__ import annotations
 from typing import Any
 
 from .embed import Embedder
+from .logger import logger
+from .qwen_eligibility_refinement import QwenEligibilityRefinementService
 from .qwen_service import QwenInferenceService
 from .scheme_builder import transform_extracted_json
 from .schemas import QueryRequest, QueryResultItem, QueryResponse, QueryToBuilderResponse
 from .vector_store import VectorStore
-from .logger import logger
 
 
 class Retriever:
-    def __init__(self, vector_store: VectorStore, embedder: Embedder, qwen_service: QwenInferenceService) -> None:
+    def __init__(
+        self,
+        vector_store: VectorStore,
+        embedder: Embedder,
+        qwen_service: QwenInferenceService,
+        eligibility_refiner: QwenEligibilityRefinementService,
+    ) -> None:
         self.store = vector_store
         self.embedder = embedder
         self.qwen_service = qwen_service
+        self.eligibility_refiner = eligibility_refiner
 
     def queryToBuilderJson(self, request: QueryRequest) -> QueryToBuilderResponse:
         logger.info("Running retrieval for query: %s", request.query)
@@ -21,19 +29,24 @@ class Retriever:
             query_vector = self.embedder.embed([request.query])[0].tolist()
             filter_payload = request.metadata_filter or {}
             raw_hits = self.store.search(query_vector=query_vector, top_k=request.top_k, filter=filter_payload)
-            extracted_text = self._build_extracted_text(raw_hits)
+            retrieved_chunks = self._build_refinement_chunks(raw_hits)
 
-            if not extracted_text.strip():
-                logger.warning("Query returned no extracted text for query=%s", request.query)
-                return QueryToBuilderResponse(success=False, error="No extracted text found for the query")
+            refined_summary = ""
+            if retrieved_chunks:
+                try:
+                    refined_summary = self.eligibility_refiner.refine_eligibility(retrieved_chunks, request.query)
+                except Exception:
+                    logger.exception("Eligibility refinement failed for query=%s", request.query)
 
+            model_context = self._build_model_context(refined_summary)
             logger.info(
-                "Sending retrieved text to Qwen model for query=%s hit_count=%d context_chars=%d",
+                "Sending retrieved text to Qwen model for query=%s hit_count=%d context_chars=%d refined_chars=%d",
                 request.query,
                 len(raw_hits),
-                len(extracted_text),
+                len(model_context),
+                len(refined_summary),
             )
-            extracted_json = self.qwen_service.infer_extracted_json(request.query, extracted_text)
+            extracted_json = self.qwen_service.infer_extracted_json(request.query, model_context)
             scheme_builder_json = transform_extracted_json(extracted_json)
             return QueryToBuilderResponse(success=True, scheme_builder_json=scheme_builder_json)
         except ValueError as exc:
@@ -53,6 +66,22 @@ class Retriever:
             page_number = hit.get("page_number", 0)
             chunks.append(f"[page {page_number}] {text}")
         return "\n\n".join(chunks)
+
+    def _build_refinement_chunks(self, raw_hits: list[dict[str, Any]]) -> list[str]:
+        chunks: list[str] = []
+        for hit in raw_hits:
+            text = hit.get("original_text") or hit.get("english_text") or ""
+            text = text.strip()
+            if text:
+                chunks.append(text)
+        return chunks
+
+    def _build_model_context(self, refined_summary: str) -> str:
+        refined_summary = refined_summary.strip()
+        return (
+            "Refined eligibility summary:\n"
+            f"{refined_summary}\n\n"
+        )
 
     def query(self, request: QueryRequest) -> QueryResponse:
         logger.info("Running retrieval for query: %s", request.query)
