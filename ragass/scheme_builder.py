@@ -10,9 +10,12 @@ from slm_out_to_sb_json import transform_to_gorules
 class ExtractedEligibility(BaseModel):
     schemeName: str = ""
     fields: list[str] = Field(default_factory=list)
-    rules: list[dict[str, Any]] = Field(default_factory=list)
+    rules: list[Any] = Field(default_factory=list)
     documentsRequired: list[str] = Field(default_factory=list)
     description: str = ""
+
+
+ExtractedEligibility.model_rebuild()
 
 
 def transform_extracted_json(extracted_json: dict[str, Any]) -> dict[str, Any]:
@@ -33,13 +36,20 @@ def _normalize_extracted_json(extracted_json: dict[str, Any]) -> ExtractedEligib
         raise ValueError(f"Invalid extracted eligibility JSON: {exc}") from exc
 
 
-def _coerce_rules(value: Any) -> list[dict[str, Any]]:
+def _coerce_rules(value: Any) -> list[Any]:
     if value is None:
         return []
     if isinstance(value, list):
-        return [item for item in value if isinstance(item, dict)]
+        return [
+            item
+            for item in value
+            if isinstance(item, (dict, str)) and str(item).strip()
+        ]
     if isinstance(value, dict):
         return [value]
+    if isinstance(value, str):
+        stripped = value.strip()
+        return [stripped] if stripped else []
     return []
 
 

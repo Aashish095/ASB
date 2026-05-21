@@ -11,6 +11,56 @@ def make_uuid():
     return str(uuid.uuid4())
 
 
+def make_field_key(field_name):
+    value = re.sub(r"[^0-9a-zA-Z]+", " ", str(field_name)).strip()
+    if not value:
+        return f"field_{make_uuid().replace('-', '')[:8]}"
+
+    parts = value.split()
+    key = parts[0].lower() + "".join(part.capitalize() for part in parts[1:])
+
+    if key and key[0].isdigit():
+        key = f"field{key.capitalize()}"
+
+    return key
+
+
+def normalize_text(value):
+    return re.sub(r"[^a-z0-9]+", "", str(value).lower())
+
+
+def tokenize_text(value):
+    return [
+        token
+        for token in re.split(r"[^a-z0-9]+", str(value).lower())
+        if token
+    ]
+
+
+def build_field_mappings(fields):
+    mappings = []
+    seen_keys = set()
+
+    for field in fields:
+        display_name = str(field).strip()
+        key = make_field_key(display_name)
+
+        if key in seen_keys:
+            key = f"{key}{len(seen_keys) + 1}"
+
+        seen_keys.add(key)
+
+        mappings.append({
+            "display": display_name,
+            "key": key,
+            "normalized_display": normalize_text(display_name),
+            "tokens": tokenize_text(display_name),
+            "id": make_uuid()
+        })
+
+    return mappings
+
+
 # =========================================================
 # RULE FORMATTER
 # =========================================================
@@ -135,16 +185,18 @@ def generate_initial_function(fields):
     checks = []
 
     for field in fields:
+        field_key = field["key"]
+        field_name = field["display"]
 
         checks.append(f"""
   if (
-    input.{field} != null &&
-    input.{field} !== undefined &&
-    input.{field} !== ""
+    input["{field_key}"] != null &&
+    input["{field_key}"] !== undefined &&
+    input["{field_key}"] !== ""
   ) {{
     count++;
   }} else {{
-    missing.push("{field}");
+    missing.push("{field_name}");
   }}
 """)
 
@@ -262,6 +314,10 @@ const handler = (input) => {
       data["documentsRequired"] =
         scheme.documentsRequired;
 
+    if (scheme.eligibilityCriteria)
+      data["eligibilityCriteria"] =
+        scheme.eligibilityCriteria;
+
     // -----------------------------------------
     // OPTIONAL METADATA
     // -----------------------------------------
@@ -325,6 +381,162 @@ const handler = (input) => {
 """
 
 
+MARITAL_STATUS_KEYWORDS = {
+    "widow": "Widowed",
+    "widowed": "Widowed",
+    "widower": "Widower",
+    "married": "Married",
+    "unmarried": "Unmarried",
+    "single": "Single",
+    "divorced": "Divorced",
+    "separated": "Separated"
+}
+
+
+def infer_field_from_rule(rule_text, field_mappings):
+    normalized_rule = normalize_text(rule_text)
+    rule_tokens = set(tokenize_text(rule_text))
+
+    for field in field_mappings:
+        field_tokens = field.get("tokens", [])
+        if field_tokens and all(token in rule_tokens for token in field_tokens):
+            return field
+
+    for field in field_mappings:
+        display = field["display"].lower()
+        key = field["key"].lower()
+
+        if "marital" in display or "marital" in key:
+            if any(keyword in rule_tokens for keyword in MARITAL_STATUS_KEYWORDS):
+                return field
+
+        if "gender" in display or "gender" in key:
+            if any(keyword in rule_tokens for keyword in ["male", "female", "transgender"]):
+                return field
+
+        if "residence" in display or "residence" in key:
+            if any(keyword in rule_tokens for keyword in ["resident", "residence", "domicile", "rural", "urban", "village", "state"]):
+                return field
+
+        if "pension" in display or "pension" in key:
+            if "pension" in rule_tokens:
+                return field
+
+        if display == "age" or key == "age":
+            if "age" in rule_tokens or "years" in rule_tokens or "year" in rule_tokens:
+                return field
+
+    return None
+
+
+def extract_condition_value(rule_text, field):
+    value = str(rule_text).strip()
+    display_pattern = re.escape(field["display"])
+    key_pattern = re.escape(field["key"])
+
+    value = re.sub(
+        rf"^\s*(?:{display_pattern}|{key_pattern})\s*[:\-]?\s*",
+        "",
+        value,
+        flags=re.IGNORECASE
+    ).strip()
+
+    value = re.sub(r"^\s*(is|are|must be|should be|between)\s+", "", value, flags=re.IGNORECASE).strip()
+
+    lowered = value.lower()
+    if lowered.startswith("between "):
+        value = value[8:].strip()
+
+    for keyword, normalized_value in MARITAL_STATUS_KEYWORDS.items():
+        if keyword in lowered:
+            return normalized_value
+
+    if field["display"].lower() == "age" or field["key"].lower() == "age":
+        range_match = re.search(r"(\d+)\s*(?:to|-)\s*(\d+)", value)
+        if range_match:
+            return f"{range_match.group(1)}-{range_match.group(2)}"
+
+        comparison_match = re.search(r"(<=|>=|<|>)\s*(\d+)", value)
+        if comparison_match:
+            return f"{comparison_match.group(1)}{comparison_match.group(2)}"
+
+    return value
+
+
+def build_rule_rows(extracted_json, field_mappings, output_mapping):
+    rule_items = extracted_json.get("rules", [])
+    matched_rule = {"_id": make_uuid()}
+    unmatched_rules = []
+    matched_fields = set()
+    explicit_flag = None
+
+    for raw_rule in rule_items:
+        if isinstance(raw_rule, dict):
+            for key, value in raw_rule.items():
+                if key == "flag":
+                    explicit_flag = value
+                    continue
+
+                normalized_key = normalize_text(key)
+                matched_field = next(
+                    (
+                        field
+                        for field in field_mappings
+                        if normalized_key in {
+                            field["normalized_display"],
+                            normalize_text(field["key"])
+                        }
+                    ),
+                    None
+                )
+
+                if matched_field is None:
+                    unmatched_rules.append(f"{key}: {value}")
+                    continue
+
+                matched_rule[matched_field["id"]] = normalize_condition(value)
+                matched_fields.add(matched_field["id"])
+            continue
+
+        if not isinstance(raw_rule, str):
+            continue
+
+        matched_field = infer_field_from_rule(raw_rule, field_mappings)
+
+        if matched_field is None:
+            unmatched_rules.append(raw_rule)
+            continue
+
+        raw_value = extract_condition_value(raw_rule, matched_field)
+        matched_rule[matched_field["id"]] = normalize_condition(raw_value)
+        matched_fields.add(matched_field["id"])
+
+    for field in field_mappings:
+        if field["id"] not in matched_fields:
+            matched_rule.setdefault(field["id"], "")
+
+    matched_rule[output_mapping["flag"]] = explicit_flag if explicit_flag is not None else "true"
+    matched_rule[output_mapping["schemeName"]] = json.dumps(extracted_json.get("schemeName", ""))
+    matched_rule[output_mapping["documentsRequired"]] = json.dumps(extracted_json.get("documentsRequired", []))
+    matched_rule[output_mapping["description"]] = json.dumps(extracted_json.get("description", ""))
+    matched_rule[output_mapping["eligibilityCriteria"]] = json.dumps(
+        unmatched_rules if unmatched_rules else [str(item).strip() for item in rule_items if str(item).strip()]
+    )
+
+    fallback_rule = {"_id": make_uuid()}
+
+    for field in field_mappings:
+        fallback_rule[field["id"]] = ""
+
+    fallback_rule[output_mapping["flag"]] = "false"
+    fallback_rule[output_mapping["schemeName"]] = "\"\""
+    fallback_rule[output_mapping["documentsRequired"]] = "[]"
+    fallback_rule[output_mapping["description"]] = "\"\""
+    fallback_rule[output_mapping["eligibilityCriteria"]] = "[]"
+
+    return [matched_rule, fallback_rule]
+
+
 # =========================================================
 # MAIN TRANSFORM
 # =========================================================
@@ -345,20 +557,17 @@ def transform_to_gorules(extracted_json):
     # INPUTS
     # =====================================================
 
+    field_mappings = build_field_mappings(extracted_json["fields"])
+
     input_fields = []
-    input_field_ids = {}
 
-    for field in extracted_json["fields"]:
-
-        field_id = make_uuid()
-
-        input_field_ids[field] = field_id
+    for field in field_mappings:
 
         input_fields.append({
-            "id": field_id,
+            "id": field["id"],
             "type": "expression",
-            "field": field,
-            "name": field
+            "field": field["key"],
+            "name": field["display"]
         })
 
     # =====================================================
@@ -371,7 +580,8 @@ def transform_to_gorules(extracted_json):
         "flag",
         "schemeName",
         "documentsRequired",
-        "description"
+        "description",
+        "eligibilityCriteria"
     ]
 
     output_mapping = {}
@@ -393,91 +603,11 @@ def transform_to_gorules(extracted_json):
     # RULES
     # =====================================================
 
-    rules = []
-
-    # -----------------------------------------------------
-    # MAIN RULE
-    # ALL CONDITIONS IN SINGLE ROW
-    # -----------------------------------------------------
-
-    main_rule = {
-        "_id": make_uuid()
-    }
-
-    for raw_rule in extracted_json["rules"]:
-
-        for key, value in raw_rule.items():
-
-            # flag
-            if key == "flag":
-
-                main_rule[
-                    output_mapping["flag"]
-                ] = value
-
-                continue
-
-            # input fields
-            if key in input_field_ids:
-
-                main_rule[
-                    input_field_ids[key]
-                ] = normalize_condition(value)
-
-    # -----------------------------------------------------
-    # OUTPUT VALUES
-    # -----------------------------------------------------
-
-    main_rule[
-        output_mapping["schemeName"]
-    ] = f"\"{extracted_json['schemeName']}\""
-
-    main_rule[
-        output_mapping["documentsRequired"]
-    ] = json.dumps(
-        extracted_json.get(
-            "documentsRequired",
-            []
-        )
+    rules = build_rule_rows(
+        extracted_json=extracted_json,
+        field_mappings=field_mappings,
+        output_mapping=output_mapping
     )
-
-    main_rule[
-        output_mapping["description"]
-    ] = f"\"{extracted_json.get('description', '')}\""
-
-    rules.append(main_rule)
-
-    # -----------------------------------------------------
-    # FALLBACK RULE
-    # -----------------------------------------------------
-
-    fallback_rule = {
-        "_id": make_uuid()
-    }
-
-    # empty inputs
-    for field_id in input_field_ids.values():
-
-        fallback_rule[field_id] = ""
-
-    # outputs
-    fallback_rule[
-        output_mapping["flag"]
-    ] = "false"
-
-    fallback_rule[
-        output_mapping["schemeName"]
-    ] = "\"\""
-
-    fallback_rule[
-        output_mapping["documentsRequired"]
-    ] = "[]"
-
-    fallback_rule[
-        output_mapping["description"]
-    ] = "\"\""
-
-    rules.append(fallback_rule)
 
     # =====================================================
     # FINAL GRAPH
@@ -532,7 +662,7 @@ def transform_to_gorules(extracted_json):
                 "name": "initial",
                 "content":
                     generate_initial_function(
-                        extracted_json["fields"]
+                        field_mappings
                     )
             },
 
