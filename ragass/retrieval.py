@@ -38,7 +38,7 @@ class Retriever:
                 except Exception:
                     logger.exception("Eligibility refinement failed for query=%s", request.query)
 
-            model_context = self._build_model_context(refined_summary)
+            model_context = self._build_model_context(refined_summary, retrieved_chunks)
             logger.info(
                 "Sending retrieved text to Qwen model for query=%s hit_count=%d context_chars=%d refined_chars=%d",
                 request.query,
@@ -76,12 +76,15 @@ class Retriever:
                 chunks.append(text)
         return chunks
 
-    def _build_model_context(self, refined_summary: str) -> str:
+    def _build_model_context(self, refined_summary: str, original_chunks: list[str]) -> str:
         refined_summary = refined_summary.strip()
-        return (
-            "Refined eligibility summary:\n"
+        full_context = (
+            "REFINED ELIGIBILITY SUMMARY:\n"
             f"{refined_summary}\n\n"
+            "FULL SCHEME DETAILS:\n"
+            f"{chr(10).join(original_chunks)}\n\n"
         )
+        return full_context
 
     def query(self, request: QueryRequest) -> QueryResponse:
         logger.info("Running retrieval for query: %s", request.query)
