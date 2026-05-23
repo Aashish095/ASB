@@ -198,7 +198,14 @@ class QwenEligibilityRefinementService:
         inputs = {key: value.to(self.device) for key, value in inputs.items()}
 
         with torch.inference_mode():
-            generated = self.model.generate(**inputs, max_new_tokens=self.max_new_tokens)
+            generated = self.model.generate(
+                **inputs,
+                max_new_tokens=self.max_new_tokens,
+                temperature=0,
+                do_sample=False,
+                top_k=None,
+                top_p=1.0
+            )
 
         prompt_length = inputs["input_ids"].shape[1]
         generated_ids = generated[:, prompt_length:]
