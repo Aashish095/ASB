@@ -82,7 +82,7 @@ class VectorStore:
             collection_name=self.collection_name,
             limit=limit,
             with_payload=True,
-            filter=rest.Filter.must([rest.FieldCondition(key="document_id", match=rest.MatchValue(value=document_id))]),
+            scroll_filter=rest.Filter(must=[rest.FieldCondition(key="document_id", match=rest.MatchValue(value=document_id))]),
         )
         return [
             {
