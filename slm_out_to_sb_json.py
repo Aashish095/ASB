@@ -189,31 +189,33 @@ def generate_initial_function(fields):
         # age gets -999 fallback so range expressions still fire correctly
         if fkey == "age":
             checks.append(f"""
-  if (
-    input["{fkey}"] !== null &&
-    input["{fkey}"] !== undefined &&
-    input["{fkey}"] !== ""
-  ) {{
-    count++;
-  }} else {{
-    missing.push("{fname}");
-    input["{fkey}"] = -999;
-  }}
-""")
+                        if (
+                            input["{fkey}"] !== null &&
+                            input["{fkey}"] !== undefined &&
+                            input["{fkey}"] !== ""
+                        ) {{
+                            count++;
+                        }} else {{
+                            missing.push("{fname}");
+                            input["{fkey}"] = -999;
+                        }}
+                        """)
         else:
             checks.append(f"""
-  if (
-    input["{fkey}"] != null &&
-    input["{fkey}"] !== undefined &&
-    input["{fkey}"] !== ""
-  ) {{
-    count++;
-  }} else {{
-    missing.push("{fname}");
-  }}
-""")
+                        if (
+                            input["{fkey}"] != null &&
+                            input["{fkey}"] !== undefined &&
+                            input["{fkey}"] !== ""
+                        ) {{
+                            count++;
+                        }} else {{
+                            missing.push("{fname}");
+                        }}
+                        """)
 
     return f"""
+
+
 /**
  * Dynamic Initial Function
  */
@@ -458,7 +460,7 @@ def build_rule_rows(extracted_json, field_mappings, output_ids):
 
     rule_items  = extracted_json.get("rules", [])
     result_rows = []
-
+    
     for raw_rule in rule_items:
 
         if not isinstance(raw_rule, dict):
@@ -486,17 +488,17 @@ def build_rule_rows(extracted_json, field_mappings, output_ids):
         result_rows.append(row)
 
     # ── final fallback row (all inputs blank, flag false) ─────────────
-    fallback = {"_id": make_uuid()}
+    # fallback = {"_id": make_uuid()}
 
-    for field in field_mappings:
-        fallback[field["id"]] = ""
+    # for field in field_mappings:
+    #     fallback[field["id"]] = ""
 
-    fallback_ctx = {**extracted_json, "_row_flag": "false", "_age_range": None, "_eligibilityCriteria": []}
+    # fallback_ctx = {**extracted_json, "_row_flag": "false", "_age_range": None, "_eligibilityCriteria": []}
 
-    for field_key, _label in FIXED_OUTPUT_FIELDS:
-        fallback[output_ids[field_key]] = format_output_value(field_key, fallback_ctx)
+    # for field_key, _label in FIXED_OUTPUT_FIELDS:
+    #     fallback[output_ids[field_key]] = format_output_value(field_key, fallback_ctx)
 
-    result_rows.append(fallback)
+    # result_rows.append(fallback)
 
     return result_rows
 
@@ -515,7 +517,6 @@ def transform_to_gorules(extracted_json):
 
     # ── input fields (LEFT side) ──────────────────────────────────────
     field_mappings = build_field_mappings(extracted_json["fields"])
-
     input_fields = [
         {
             "id":    field["id"],
@@ -633,68 +634,7 @@ def transform_to_gorules(extracted_json):
 
 if __name__ == "__main__":
 
-    extracted = {
-        "schemeName":  "E-Rikshaw Sahayta Yojna",
-        "benefit":     "Financial assistance for registered cycle rickshaw/auto drivers",
-        "department":  "Labour",
-        "mtmTag":      "Unorganized Labour",
-        "nationalState": "State",
-
-        # LEFT side — only fields the user actually provides
-        "fields": [
-            "age",
-            "occupation",
-            "boardRegistration",
-            "rtoRegistration",
-            "drivingLicense",
-            "medicalCertificate",
-            "minDurationDays"
-        ],
-
-        "documentsRequired": [
-            "Aadhaar Card",
-            "Bank Passbook",
-            "RTO Registration",
-            "Commercial Vehicle Driving License (CDL)",
-            "Medical Certificate",
-            "Registration Certificate"
-        ],
-
-        "description": "Financial assistance for registered cycle rickshaw/auto drivers",
-
-        "rules": [
-            # OR branch 1
-            {
-                "age":                "18-50",
-                "occupation":         "Cycle Rickshaw Driver",
-                "boardRegistration":  "C.G. Unorganized Worker State Social Security Board",
-                "rtoRegistration":    "true",
-                "drivingLicense":     "CDL",
-                "medicalCertificate": "true",
-                "minDurationDays":    "90",
-                "flag":               "true"
-            },
-            # OR branch 2
-            {
-                "age":                "18-50",
-                "occupation":         "Auto Driver",
-                "boardRegistration":  "C.G. Unorganized Worker State Social Security Board",
-                "rtoRegistration":    "true",
-                "drivingLicense":     "CDL",
-                "medicalCertificate": "true",
-                "minDurationDays":    "90",
-                "flag":               "true"
-            },
-            # Exclusion
-            {
-                "residence": "NRI",
-                "exclude":   True,
-                "flag":      "false"
-            },
-            # Sentinel — auto-skipped
-            {"flag": "false"}
-        ]
-    }
+    extracted = {'schemeName': 'E-Rikshaw Sahayta Yojna', 'benefit': 'Grant of Rs 30,000 by C.G. Unorganized worker state social security board and loan through bank', 'department': 'Labour Department', 'mtmTag': 'Auto Driver', 'nationalState': 'State', 'documentsRequired': ['Self attested application', 'Registration number in C.G. Unorganized worker state social security board', 'Chhattisgarh Unorganized Sector Employment Welfare Board quota mark', 'Relevant employment certificates', 'Bank loan agreement for Rs 30,000'], 'description': 'Scheme for cycle rikshaw/auto drivers registered with the Unorganized Worker State Social Security Board, aged 18-50, with a valid RTO registration for E-Rikshaw Sahayta Yojna', 'fields': ['age', 'occupation', 'rtoRegistration', 'rationCardHolder'], 'rules': [{'age': '18-50', 'occupation': 'Cycle Rikshaw/Auto Driver', 'rtoRegistration': 'true', 'rationCardHolder': 'Must hold a valid ration card', 'flag': 'true'}, {'exclude': True, 'flag': 'false'}]}
 
     result = transform_to_gorules(extracted)
     print(json.dumps(result, indent=2))
