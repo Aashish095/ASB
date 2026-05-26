@@ -44,7 +44,7 @@ retriever = Retriever(
 @app.on_event("startup")
 async def startup_event() -> None:
     logger.info("Starting RAGAss API")
-    vector_store.ensure_collection(vector_size=ingestor.embedder.model.get_sentence_embedding_dimension())
+    vector_store.ensure_collection(vector_size=ingestor.embedder.model.get_embedding_dimension())
     try:
         qwen_service.load()
     except Exception:
