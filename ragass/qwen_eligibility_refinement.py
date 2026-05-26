@@ -60,6 +60,7 @@ class QwenEligibilityRefinementService:
             self.tokenizer = AutoTokenizer.from_pretrained(
                 self.model_path,
                 local_files_only=True,
+                fix_mistral_regex=True
             )
             self.model = AutoModelForCausalLM.from_pretrained(
                 self.model_path,

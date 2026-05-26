@@ -73,4 +73,4 @@ class Translator:
 
             return MarianTokenizer.from_pretrained(self.model_name)
 
-        return AutoTokenizer.from_pretrained(self.model_name)
+        return AutoTokenizer.from_pretrained(self.model_name, fix_mistral_regex=True)
