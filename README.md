@@ -4,19 +4,31 @@ This repository now includes a modular, production-ready pipeline for Indian gov
 
 ## Folder structure
 
-- `ragass/`
-  - `api.py` — FastAPI endpoints for ingestion, query, and document retrieval
-  - `config.py` — environment-driven pipeline configuration
-  - `logger.py` — structured logging configuration
-  - `pdf_processor.py` — digital text extraction, table parsing, image OCR, scanned page OCR
-  - `translate.py` — offline Hindi ➜ English translation via Transformers
-  - `chunking.py` — semantic chunking with overlap and section preservation
-  - `embed.py` — sentence-transformer based embeddings
-  - `vector_store.py` — Qdrant storage wrapper with metadata support
-  - `retrieval.py` — semantic retrieval endpoint logic
-  - `ingest.py` — ingestion orchestration and deduplication
-  - `schemas.py` — Pydantic models for ingestion and query APIs
-- `main.py` — application entrypoint for running the FastAPI server
+- `app/`
+  - `main.py` — FastAPI application module
+  - `api/`
+    - `router.py` — central API router registration
+    - `v1/endpoints/` — versioned endpoint modules
+  - `core/`
+    - `application.py` — app factory and lifespan setup
+    - `config.py` — environment-driven settings
+    - `logging.py` — shared logger configuration
+  - `dependencies/`
+    - `services.py` — singleton service container wiring
+  - `schemas/`
+    - `rag.py` — shared pipeline entities
+    - `ingestion.py` — ingestion response models
+    - `query.py` — retrieval request and response models
+  - `services/`
+    - `pdf_processor.py` — digital text extraction, table parsing, image OCR, scanned page OCR
+    - `translate.py` — offline Hindi to English translation via Transformers
+    - `chunking.py` — semantic chunking with overlap and section preservation
+    - `embed.py` — sentence-transformer based embeddings
+    - `vector_store.py` — Qdrant storage wrapper with metadata support
+    - `retrieval.py` — semantic retrieval and builder conversion logic
+    - `ingest.py` — ingestion orchestration and deduplication
+- `ragass/` — compatibility layer for older imports during migration
+- `main.py` — local runner for `app.main:app`
 - `notebook/production_rag_pipeline.ipynb` — example notebook for ingestion and query
 
 ## Key features
