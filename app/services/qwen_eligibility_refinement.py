@@ -16,7 +16,7 @@ class QwenEligibilityRefinementService:
         self.model_path = settings.qwen_summary_model_path
         self.max_new_tokens = settings.qwen_max_new_tokens
         self.device = self._detect_device()
-        self.dtype = torch.float16 if self.device == "cuda" else torch.float32
+        self.dtype = self._detect_dtype()
         self.shared_service = shared_service
         self.model = None
         self.tokenizer = None
@@ -24,7 +24,16 @@ class QwenEligibilityRefinementService:
 
     @staticmethod
     def _detect_device() -> str:
-        return "cuda" if torch.cuda.is_available() else "cpu"
+        if torch.cuda.is_available():
+            return "cuda"
+        if torch.backends.mps.is_available():
+            return "mps"
+        return "cpu"
+
+    def _detect_dtype(self) -> torch.dtype:
+        if self.device in {"cuda", "mps"}:
+            return torch.float16
+        return torch.float32
 
     def _ensure_loaded(self) -> None:
         """Lazy-load model on first use."""

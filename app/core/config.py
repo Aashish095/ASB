@@ -1,5 +1,28 @@
-from pydantic import Field, HttpUrl
+from pathlib import Path
+from pydantic import Field, HttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+CONFIG_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = CONFIG_DIR.parents[1]
+
+
+def _resolve_model_path(value: str) -> str:
+    path = Path(value).expanduser()
+    candidates = [
+        path,
+        Path.cwd() / path,
+        PROJECT_ROOT / path,
+        CONFIG_DIR / path,
+    ]
+
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate.resolve())
+
+    if path.is_absolute() or value.startswith((".", "~")):
+        return str((PROJECT_ROOT / path).resolve() if not path.is_absolute() else path)
+    return value
 
 
 class Settings(BaseSettings):
@@ -26,12 +49,17 @@ class Settings(BaseSettings):
     log_level: str = Field("INFO", alias="LOG_LEVEL")
     max_translate_length: int = Field(1024, alias="MAX_TRANSLATE_LENGTH")
     page_image_dpi: int = Field(200, alias="PAGE_IMAGE_DPI")
-    qwen_model_path: str = Field("./Qwen2.5-3B-Instruct", alias="QWEN_MODEL_PATH")
+    qwen_model_path: str = Field("Qwen2.5-3B-Instruct", alias="QWEN_MODEL_PATH")
     qwen_summary_model_path: str = Field(
-        "./Qwen2.5-3B-Instruct",
+        "Qwen2.5-3B-Instruct",
         alias="QWEN_SUMMARY_MODEL_PATH",
     )
     qwen_max_new_tokens: int = Field(768, alias="QWEN_MAX_NEW_TOKENS")
+
+    @field_validator("qwen_model_path", "qwen_summary_model_path")
+    @classmethod
+    def resolve_qwen_model_path(cls, value: str) -> str:
+        return _resolve_model_path(value)
 
     model_config = SettingsConfigDict(
         env_file=".env",

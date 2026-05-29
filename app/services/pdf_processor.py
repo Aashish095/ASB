@@ -22,8 +22,8 @@ try:
     import pytesseract
 except ImportError:  # pragma: no cover
     pytesseract = None
-
-pytesseract.pytesseract.tesseract_cmd = r"/usr/bin/tesseract"
+    
+pytesseract.pytesseract.tesseract_cmd = r"/opt/homebrew/bin/tesseract"
 
 class PdfProcessor:
     def __init__(self) -> None:
