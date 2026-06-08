@@ -36,9 +36,11 @@ class ServiceContainer:
 
     def initialize(self) -> None:
         logger.info("Starting RAGAss API")
-        self.vector_store.ensure_collection(
-            vector_size=self.ingestor.embedder.model.get_embedding_dimension(),
-        )
+        embedding_dimension = self.ingestor.embedder.model.get_embedding_dimension()
+        if embedding_dimension is not None:
+            self.vector_store.ensure_collection(
+                vector_size=embedding_dimension,
+            )
         try:
             self.qwen_service.load()
         except Exception:

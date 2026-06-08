@@ -1,6 +1,6 @@
 from __future__ import annotations
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 from app.core.config import settings
@@ -37,7 +37,7 @@ class Ingestor:
         return IngestResponse(
             document_id=document_id,
             chunk_count=stored_count,
-            stored_at=datetime.utcnow().isoformat() + "Z",
+            stored_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         )
 
     def _deduplicate_chunks(self, chunks: List[Chunk]) -> List[Chunk]:
