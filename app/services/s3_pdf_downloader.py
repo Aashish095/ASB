@@ -49,6 +49,9 @@ class S3PdfDownloader:
             key = unquote(parsed.path.lstrip("/"))
         elif parsed.scheme in {"http", "https"}:
             bucket, key = self._parse_http_url(parsed.netloc, parsed.path)
+        elif not parsed.scheme:
+            bucket = settings.aws_storage_pdf_bucket_name
+            key = unquote(s3_url.lstrip("/"))
         else:
             raise S3UrlError(f"Unsupported S3 URL scheme: {parsed.scheme or 'missing'}")
 
@@ -68,14 +71,14 @@ class S3PdfDownloader:
         raise S3UrlError(f"Unsupported S3 URL format: https://{netloc}{path}")
 
     def _client(self):
-        session_kwargs: dict[str, str] = {}
+        client_kwargs: dict[str, str] = {"region_name": settings.aws_region}
+        # if settings.aws_s3_endpoint_url:
+        #     client_kwargs["endpoint_url"] = settings.aws_s3_endpoint_url 
         if settings.aws_access_key_id:
-            session_kwargs["aws_access_key_id"] = settings.aws_access_key_id
+            client_kwargs["aws_access_key_id"] = settings.aws_access_key_id
         if settings.aws_secret_access_key:
-            session_kwargs["aws_secret_access_key"] = settings.aws_secret_access_key
-
-        return boto3.client(
-            "s3",
-            region_name=settings.aws_region,
-            **session_kwargs,
-        )
+            client_kwargs["aws_secret_access_key"] = settings.aws_secret_access_key
+        if settings.aws_session_token:
+            client_kwargs["aws_session_token"] = settings.aws_session_token
+        from botocore.config import Config
+        return boto3.client("s3", config=Config(signature_version="s3v4"), **client_kwargs)

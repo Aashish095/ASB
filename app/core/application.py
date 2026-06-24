@@ -10,14 +10,11 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.logging import logger
 from app.db.database import close_db, init_db
-from app.dependencies.services import get_container
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await init_db()
-    container = get_container()
-    container.initialize()
     try:
         yield
     finally:

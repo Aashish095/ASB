@@ -1,5 +1,6 @@
 from __future__ import annotations
 import io
+import shutil
 from typing import Iterable
 
 import fitz
@@ -22,22 +23,40 @@ try:
     import pytesseract
 except ImportError:  # pragma: no cover
     pytesseract = None
-    
-pytesseract.pytesseract.tesseract_cmd = r"/opt/homebrew/bin/tesseract"
+
+if pytesseract is not None:
+    tesseract_cmd = shutil.which("tesseract")
+    if tesseract_cmd:
+        pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
 
 class PdfProcessor:
     def __init__(self) -> None:
         self.translator = Translator()
-        self.ocr_language_list = [lang.strip() for lang in settings.ocr_language.replace(";", ",").split(",") if lang.strip()]
+        self.ocr_language_list = [
+            lang.strip().lower()
+            for lang in settings.ocr_language.replace(";", ",").split(",")
+            if lang.strip()
+        ]
         self.ocr_backend = settings.ocr_backend.lower()
-        self.tesseract_lang = "hin+eng" if "hi" in self.ocr_language_list else "eng"
+        self.tesseract_lang = self._build_tesseract_lang()
         self.ocr = self._build_ocr_engine()
 
+    def _build_tesseract_lang(self) -> str:
+        language_map = {
+            "en": "eng",
+            "eng": "eng",
+            "hi": "hin",
+            "hin": "hin",
+        }
+        langs = [language_map[lang] for lang in self.ocr_language_list if lang in language_map]
+        return "+".join(dict.fromkeys(langs)) or "eng"
+
     def _build_ocr_engine(self):
-        if self.ocr_backend in {"paddle", "auto"} and PaddleOCR is not None:
+        paddle_language = self.ocr_language_list[0] if len(self.ocr_language_list) == 1 else None
+        if self.ocr_backend in {"paddle", "auto"} and PaddleOCR is not None and paddle_language is not None:
             logger.info("Using PaddleOCR backend for OCR")
             return PaddleOCR(
-                lang=settings.ocr_language,
+                lang=paddle_language,
                 use_angle_cls=True,
                 enable_mkldnn=False,
                 use_gpu=settings.ocr_use_gpu,
@@ -45,11 +64,17 @@ class PdfProcessor:
             )
 
         if self.ocr_backend in {"tesseract", "auto"} and pytesseract is not None:
-            logger.info("Using Tesseract backend for OCR")
+            logger.info("Using Tesseract backend for OCR with languages: %s", self.tesseract_lang)
             return "tesseract"
 
+        if self.ocr_backend == "paddle" and paddle_language is None:
+            raise RuntimeError(
+                "PaddleOCR supports one configured language at a time. "
+                "Set OCR_LANGUAGE to a single language such as 'en', or use OCR_BACKEND=tesseract for mixed Hindi+English OCR."
+            )
+
         raise RuntimeError(
-            "No OCR backend available. Install paddleocr/paddlepaddle for Python<=3.12, or install pytesseract and Tesseract OCR for Python 3.14."
+            "No OCR backend available. Install paddleocr/paddlepaddle for Python<=3.12, or install pytesseract and Tesseract OCR."
         )
 
     def extract_from_pdf(self, file_path: str, document_id: str) -> list[PdfContentItem]:

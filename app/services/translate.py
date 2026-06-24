@@ -1,7 +1,7 @@
 from __future__ import annotations
 import logging
 
-from transformers import AutoModelForSeq2SeqLM, AutoTokenizer, pipeline
+from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 from transformers.utils import is_sentencepiece_available
 
 from app.core.config import settings
@@ -23,13 +23,7 @@ class Translator:
             # Loads transformer translation model. 
             # Seq2Seq means:input sentence→ output translated sentence
             self.model = AutoModelForSeq2SeqLM.from_pretrained(self.model_name)
-            device = 0 if settings.ocr_use_gpu else -1 # 0 -> GPU,  -1 -> CPU 
-            self.pipe = pipeline(
-                "translation",
-                model=self.model,
-                tokenizer=self.tokenizer,
-                device=device,
-            )
+            self.pipe = self.model
         except Exception as exc:
             logger.warning(
                 "Translation disabled for model '%s': %s. Non-English text will be kept as-is.",
@@ -43,14 +37,18 @@ class Translator:
             return ""
         if self._is_english_text(normalized):
             return normalized
-        if self.pipe is None: # Translation Disabled Check
+        if self.pipe is None or self.tokenizer is None: # Translation Disabled Check
             return normalized
         if len(normalized) > settings.max_translate_length:
             normalized = normalized[: settings.max_translate_length]
         try:
             # Transformer generates translated text.
-            output = self.pipe(normalized, max_length=settings.max_translate_length)
-            return normalize_text(output[0]["translation_text"])
+            inputs = self.tokenizer(normalized, return_tensors="pt", truncation=True)
+            output = self.pipe.generate(
+                **inputs,
+                max_new_tokens=settings.max_translate_length,
+            )
+            return normalize_text(self.tokenizer.decode(output[0], skip_special_tokens=True))
         except Exception as exc:
             logger.warning("Translation failed, returning raw text: %s", exc)
             return normalized

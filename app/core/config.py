@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     aws_secret_access_key: str | None = Field(None, alias="AWS_SECRET_ACCESS_KEY")
     aws_session_token: str | None = Field(None, alias="AWS_SESSION_TOKEN")
     aws_region: str = Field("ap-south-1", alias="AWS_REGION")
+    aws_s3_endpoint_url: str | None = Field(None, alias="AWS_S3_ENDPOINT_URL")
+    aws_storage_pdf_bucket_name: str | None = Field(None, alias="AWS_STORAGE_PDF_BUCKET_NAME")
 
     @property
     def allowed_api_keys(self) -> set[str]:

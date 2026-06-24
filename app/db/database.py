@@ -6,7 +6,6 @@ from app.core.config import settings
 from app.core.logging import logger
 
 Base = declarative_base()
-print("database -> ", settings.database_url)
 engine = create_async_engine(
     settings.database_url,
     echo=False,
@@ -44,7 +43,7 @@ async def init_db():
 
         async with engine.begin() as conn:
             logger.info("Tables: %s", list(Base.metadata.tables.keys()))
-            await conn.run_sync(Base.metadata.create_all)
+            # await conn.run_sync(Base.metadata.create_all)
             logger.info("Database tables initialized")
     except Exception as e:
         logger.error("Database initialization failed: %s", e)

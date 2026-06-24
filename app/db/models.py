@@ -1,6 +1,6 @@
 from sqlalchemy import (
     Column, String, Integer, DateTime, JSON,
-    Float, ForeignKey, Text, CHAR  
+    Float, ForeignKey, Text, CHAR, Boolean
 )
 
 from datetime import datetime, timezone
@@ -14,6 +14,7 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+
 class ProcessRun(Base):
     __tablename__ = 'asb_run'
 
@@ -25,6 +26,10 @@ class ProcessRun(Base):
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     total_processing_time = Column(Float, nullable=True)
+    reviewed = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    project_id = Column(CHAR(36),nullable=False)
 
     def __repr__(self):
         return f"<Process Run: {self.run_id} - {self.overall_status}>"
@@ -61,8 +66,6 @@ class StepData(Base):
     payload_json = Column(JSON, nullable=False)
     model_name = Column(String(100), nullable=True)
     prompt_used = Column(Text, nullable=True)
-
-    reviewed = Column(Integer, default=0)
     is_good_example = Column(Integer, nullable=True)
     corrected_output = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
@@ -76,10 +79,15 @@ class Scheme(Base):
     scheme_id = Column(CHAR(36), primary_key=True, default=lambda:str(uuid.uuid4()))
     run_id = Column(CHAR(36), ForeignKey('asb_run.run_id'), nullable=False, unique=True)
     scheme_json = Column(JSON, nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)  
+    updated_at = Column(
+        DateTime,
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False
+    )
 
     def __repr__(self):
         return f"<Scheme {self.scheme_id}>"
-
 
 

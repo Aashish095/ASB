@@ -436,17 +436,18 @@ class PDFProcessingWorker:
 
         fd, temp_pdf_path = tempfile.mkstemp(suffix=".pdf")
         os.close(fd)
-
+        logger.info("⏹️ pDF ...%s" , pdf_s3_url)
         try:
-            if pdf_s3_url.startswith(("http://", "https://")):
-                response = requests.get(pdf_s3_url, stream=True, timeout=30)
-                response.raise_for_status()
-                with open(temp_pdf_path, "wb") as f:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        if chunk:
-                            f.write(chunk)
-            else:
-                self.s3_downloader.download(pdf_s3_url, temp_pdf_path)
+            # if pdf_s3_url.startswith(("http://", "https://")):
+            #     response = requests.get(pdf_s3_url, stream=True, timeout=30)
+            #     print("response ->", response)
+            #     response.raise_for_status()
+            #     with open(temp_pdf_path, "wb") as f:
+            #         for chunk in response.iter_content(chunk_size=8192):
+            #             if chunk:
+            #                 f.write(chunk)
+            # else:
+            self.s3_downloader.download(pdf_s3_url, temp_pdf_path)
         except Exception:
             self._cleanup_temp_file(temp_pdf_path)
             raise
