@@ -158,6 +158,10 @@ class PDFProcessingWorker:
                 await self._ensure_run_and_steps(session, run_id, pdf_s3_url)
                 await session.commit()
 
+                if await self._is_run_failed(session, run_id):
+                    logger.info(f"[{run_id}] Run already failed, skipping queued job")
+                    return
+
                 # Mark run as started
                 await self._update_run_status(
                     session, run_id, 'processing',
@@ -213,6 +217,10 @@ class PDFProcessingWorker:
                     process_func=lambda: generate_scheme_json(criteria, summary),
                     model_name='scheme-generator'
                 )
+
+                if await self._is_run_failed(session, run_id):
+                    logger.info(f"[{run_id}] Run stopped before saving final scheme")
+                    return
                 
                 # ===== ALL STEPS COMPLETE =====
                 logger.info(f"[{run_id}] 🎉 ALL STEPS COMPLETED")
@@ -260,6 +268,10 @@ class PDFProcessingWorker:
         logger.info(f"[{run_id}] ▶️ STEP {step_order}: {process_name} starting")
         
         try:
+            if await self._is_run_failed(session, run_id):
+                logger.info(f"[{run_id}] Run stopped before step {step_order}, skipping")
+                return None
+
             await self._update_step_status(
                 session, run_id, step_order, 'in_progress',
                 started_at=step_start,
@@ -272,6 +284,10 @@ class PDFProcessingWorker:
             result = process_func()
             if asyncio.iscoroutine(result):
                 result = await result
+
+            if await self._is_run_failed(session, run_id):
+                logger.info(f"[{run_id}] Run stopped during step {step_order}, skipping result save")
+                return None
             
             step_end = _utc_now()
             processing_time_ms = int((step_end - step_start).total_seconds() * 1000)
@@ -316,9 +332,15 @@ class PDFProcessingWorker:
                                 status: str, **kwargs):
         run = await session.get(ProcessRun, run_id)
         if run:
+            if getattr(run, "overall_status", None) == "failed" and status != "failed":
+                return
             setattr(run, "overall_status", status)
             for key, value in kwargs.items():
                 setattr(run, key, value)
+
+    async def _is_run_failed(self, session: AsyncSession, run_id: str) -> bool:
+        run = await session.get(ProcessRun, run_id)
+        return bool(run and getattr(run, "overall_status", None) == "failed")
 
     async def _ensure_run_and_steps(self, session: AsyncSession, run_id: str, pdf_s3_url: str):
         run = await session.get(ProcessRun, run_id)
@@ -491,4 +513,3 @@ async def run_worker():
 
 if __name__ == "__main__":
     asyncio.run(run_worker())
-
