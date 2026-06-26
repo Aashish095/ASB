@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
-from slm_out_to_sb_json import transform_to_gorules
+from .slm_out_to_sb_json import transform_to_gorules
 from app.core.logging import logger
 
 

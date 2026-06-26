@@ -60,7 +60,7 @@ This repository now includes a modular, production-ready pipeline for Indian gov
 ## Running with Docker
 
 1. Copy the repository to your server.
-2. Edit `.env.docker` and replace default values such as `API_KEYS`, database password, and AWS credentials.
+2. Edit `.env` and replace default values such as `API_KEYS`, database password, and AWS credentials.
 3. Keep the local Qwen model at `./Qwen2.5-3B-Instruct`, or update the bind mount and `QWEN_MODEL_PATH` in `docker-compose.yml` / `.env.docker`.
 4. Build and start the stack:
 
@@ -73,7 +73,6 @@ The API is exposed on `http://localhost:8000`, with health check at `http://loca
 Useful commands:
 
 ```bash
-docker compose logs -f api
 docker compose logs -f worker
 docker compose down
 ```

@@ -36,29 +36,29 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # @app.middleware("http")
-    # async def api_key_middleware(request: Request, call_next):
-    #     if request.url.path.startswith("/api/"):
-    #         supplied_key = request.headers.get("X-API-Key")
-    #         if not supplied_key:
-    #             return JSONResponse(
-    #                 status_code=401,
-    #                 content={"detail": "Missing X-API-Key header"},
-    #             )
+    @app.middleware("http")
+    async def api_key_middleware(request: Request, call_next):
+        if request.url.path.startswith("/api/"):
+            supplied_key = request.headers.get("X-API-Key")
+            if not supplied_key:
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Missing X-API-Key header"},
+                )
 
-    #         allowed_keys = settings.allowed_api_keys
-    #         is_valid = any(
-    #             secrets.compare_digest(supplied_key, allowed_key)
-    #             for allowed_key in allowed_keys
-    #         )
-    #         if not is_valid:
-    #             logger.warning("Rejected request with invalid API key for %s", request.url.path)
-    #             return JSONResponse(
-    #                 status_code=403,
-    #                 content={"detail": "Invalid X-API-Key header"},
-    #             )
+            allowed_keys = settings.allowed_api_keys
+            is_valid = any(
+                secrets.compare_digest(supplied_key, allowed_key)
+                for allowed_key in allowed_keys
+            )
+            if not is_valid:
+                logger.warning("Rejected request with invalid API key for %s", request.url.path)
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Invalid X-API-Key header"},
+                )
 
-    #     return await call_next(request)
+        return await call_next(request)
 
     from app.api.router import api_router
 

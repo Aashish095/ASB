@@ -198,7 +198,7 @@ class PDFProcessingWorker:
                 summary = await self._process_step(
                     session, run_id, step_order=3,
                     process_name='summarization',
-                    process_func=lambda: summarize_text(document_text, rag_results),
+                    process_func=lambda: summarize_text(document_text, rag_results), # type: ignore
                     model_name='summarization-model'
                 )
                 
@@ -206,7 +206,7 @@ class PDFProcessingWorker:
                 criteria = await self._process_step(
                     session, run_id, step_order=4,
                     process_name='criteria_extraction',
-                    process_func=lambda: extract_criteria(summary),
+                    process_func=lambda: extract_criteria(summary), # type: ignore
                     model_name='qwen-3b'
                 )
                 
@@ -214,7 +214,7 @@ class PDFProcessingWorker:
                 final_scheme = await self._process_step(
                     session, run_id, step_order=5,
                     process_name='scheme_json_generation',
-                    process_func=lambda: generate_scheme_json(criteria, summary),
+                    process_func=lambda: generate_scheme_json(criteria, summary), # type: ignore
                     model_name='scheme-generator'
                 )
 
@@ -226,7 +226,7 @@ class PDFProcessingWorker:
                 logger.info(f"[{run_id}] 🎉 ALL STEPS COMPLETED")
                 
                 # Save final scheme
-                await self._save_scheme(session, run_id, final_scheme)
+                await self._save_scheme(session, run_id, final_scheme) # type: ignore
                 
                 # Mark run as success
                 total_time = (_utc_now() - run_start).total_seconds()

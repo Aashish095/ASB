@@ -1,34 +1,23 @@
 services:
-  api:
-    build: .
-    container_name: scheme-builder-api
-    restart: unless-stopped
-    env_file:
-      - .env.docker
-    ports:
-      - "8001:8000"
-    volumes:
-      - ./Qwen2.5-3B-Instruct:/models/qwen:ro
-      - hf-cache:/root/.cache/huggingface
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 120s
-
   worker:
     build: .
     container_name: scheme-builder-worker
     restart: unless-stopped
     command: ["python", "-m", "app.workers.process_worker"]
     env_file:
-      - .env.docker
+      - .env
     ports:
-      - "8002:8000"
+      - "8001:8000"
     volumes:
       - ./Qwen2.5-3B-Instruct:/models/qwen:ro
       - hf-cache:/root/.cache/huggingface
+    
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
 
 volumes:
   hf-cache:
